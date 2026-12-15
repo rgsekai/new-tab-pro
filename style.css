@@ -15,12 +15,19 @@
     padding: 0;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+input, textarea, select {
+    user-select: text;
 }
 
 body {
-    height: 100vh;
-    width: 100vw;
-    overflow: hidden;
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
     color: #ffffff;
     display: flex;
     justify-content: center;
@@ -51,8 +58,9 @@ body {
     flex-direction: column;
     align-items: center;
     width: 100%;
-    max-width: 90vw;
-    margin-top: 15vh;
+    max-width: 1100px;
+    padding: 0 16px 32px;
+    margin-top: clamp(32px, 12vh, 15vh);
 }
 
 .header {
@@ -62,14 +70,14 @@ body {
 }
 
 #clock {
-    font-size: 5.5rem;
+    font-size: clamp(3.2rem, 15vw, 5.5rem);
     font-weight: 700;
     line-height: 1;
     letter-spacing: -2px;
 }
 
 #greeting {
-    font-size: 1.25rem;
+    font-size: clamp(1rem, 4vw, 1.25rem);
     opacity: 0.9;
     margin-top: 8px;
     font-weight: 400;
@@ -81,8 +89,8 @@ body {
     background: rgba(18, 22, 36, 0.7);
     border: 1px solid rgba(255, 255, 255, 0.12);
     backdrop-filter: blur(20px);
-    width: 700px;
-    max-width: 90vw;
+    width: 100%;
+    max-width: 700px;
     padding: 12px 20px;
     border-radius: 28px;
     margin-bottom: 25px;
@@ -106,8 +114,9 @@ body {
     border: none;
     outline: none;
     color: #ffffff;
-    font-size: 1.1rem;
+    font-size: 1rem;
     width: 100%;
+    min-width: 0;
 }
 
 #search-input::placeholder {
@@ -125,8 +134,9 @@ body {
     border-radius: 20px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     backdrop-filter: blur(15px);
-    max-width: 90vw;
+    max-width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
 
@@ -144,6 +154,7 @@ body {
     transition: all 0.2s ease;
     white-space: nowrap;
     position: relative; /* Needed for drag indicators */
+    -webkit-touch-callout: none;
 }
 
 .category-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
@@ -206,10 +217,11 @@ body {
 /* Grid Layout */
 .shortcut-grid {
     display: grid;
-    grid-template-columns: repeat(var(--cols), auto);
+    grid-template-columns: repeat(var(--cols), minmax(0, 85px));
     grid-auto-rows: auto;
     gap: 22px 32px;
     justify-content: center;
+    width: 100%;
     max-height: 55vh;
     overflow-y: auto;
     padding: 10px;
@@ -220,8 +232,8 @@ body {
 }
 
 .shortcut-grid.in-folder {
-    grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 18px 14px;
 }
 
 /* Shortcut Items */
@@ -229,15 +241,20 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 85px;
+    width: 100%;
+    max-width: 85px;
+    justify-self: center;
     cursor: pointer;
     text-decoration: none;
     transition: transform 0.15s ease;
     position: relative;
+    -webkit-touch-callout: none;
 }
 
-.shortcut-item:hover {
-    transform: translateY(-3px);
+@media (hover: hover) {
+    .shortcut-item:hover {
+        transform: translateY(-3px);
+    }
 }
 
 .shortcut-item.dragging {
@@ -320,7 +337,7 @@ body.no-glass .icon-square {
 .shortcut-label {
     font-size: 0.82rem;
     color: #f1f1f1;
-    max-width: 85px;
+    max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -337,16 +354,16 @@ body.no-glass .icon-square {
 /* Settings Gear */
 .settings-gear {
     position: fixed;
-    top: 20px;
-    right: 20px;
+    top: max(16px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: #fff;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     cursor: pointer;
-    font-size: 1.1rem;
+    font-size: 1.15rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -588,6 +605,33 @@ body.no-glass .icon-square {
     color: #ff6e6e;
 }
 
+.ctx-move-row {
+    display: none;
+    gap: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin: 2px 0;
+    padding: 2px 0;
+}
+
+.ctx-move-row button {
+    flex: 1;
+    text-align: center;
+    padding: 8px 6px;
+    font-size: 0.8rem;
+}
+
+@media (pointer: coarse) {
+    .ctx-move-row {
+        display: flex;
+    }
+
+    .context-menu button {
+        padding: 10px 14px;
+        font-size: 0.92rem;
+    }
+}
+
 /* Settings Sidebar Right Override */
 #settings-modal {
     justify-content: flex-end;
@@ -596,6 +640,7 @@ body.no-glass .icon-square {
 
 .settings-dialog {
     height: 100vh;
+    height: 100dvh;
     border-radius: 20px 0 0 20px;
     border-top: none;
     border-right: none;
@@ -606,8 +651,11 @@ body.no-glass .icon-square {
 
 .settings-scroll {
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     padding-right: 5px;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
     height: calc(100vh - 80px);
+    height: calc(100dvh - 80px);
 }
 
 .settings-scroll::-webkit-scrollbar {
@@ -622,4 +670,97 @@ body.no-glass .icon-square {
 @keyframes slideInRight {
     from { transform: translateX(100%); }
     to { transform: translateX(0); }
+}
+
+/* Mobile Optimization */
+@media (max-width: 640px) {
+    .main-wrapper {
+        margin-top: clamp(48px, 9dvh, 88px);
+        padding: 0 14px 28px;
+    }
+
+    .header {
+        margin-bottom: 18px;
+    }
+
+    .search-box {
+        padding: 10px 16px;
+        margin-bottom: 18px;
+    }
+
+    .category-bar {
+        margin-bottom: 24px;
+        padding: 5px 10px;
+    }
+
+    .category-tab {
+        padding: 7px 14px;
+        font-size: 0.9rem;
+    }
+
+    .category-add-btn {
+        padding: 5px 12px;
+        min-height: 32px;
+    }
+
+    .shortcut-grid {
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        gap: 16px 10px;
+        max-width: 420px;
+        max-height: none;
+        overflow-y: visible;
+        padding: 6px 2px;
+    }
+
+    .icon-square {
+        width: min(var(--icon-size), 64px, 16vw);
+        height: min(var(--icon-size), 64px, 16vw);
+        border-radius: 16px;
+        margin-bottom: 8px;
+    }
+
+    .shortcut-label {
+        font-size: 0.78rem;
+    }
+
+    .modal-dialog, .folder-card {
+        width: calc(100vw - 24px);
+        max-width: calc(100vw - 24px);
+        max-height: 88dvh;
+        overflow-y: auto;
+        padding: 18px;
+    }
+
+    .folder-card {
+        min-height: 220px;
+    }
+
+    .folder-name-input {
+        min-width: 0;
+        flex: 1;
+        margin: 0 8px;
+        font-size: 16px;
+    }
+
+    .modal-body input[type="text"],
+    .modal-select {
+        font-size: 16px;
+    }
+
+    .settings-dialog {
+        width: min(360px, 88vw);
+        max-width: 88vw;
+        height: 100dvh;
+        padding: 18px;
+    }
+
+    .settings-scroll {
+        height: calc(100dvh - 70px);
+    }
+
+    .modal-close {
+        padding: 4px 8px;
+        min-width: 36px;
+        min-height: 36px;
+    }
 }

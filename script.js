@@ -153,6 +153,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
+            if (cat.id !== 'all') {
+                attachLongPress(btn, (x, y) => showCategoryContextMenu(x, y, cat.id));
+            }
+
             categoryBar.appendChild(btn);
         });
 
@@ -210,6 +214,8 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             showContextMenu(e.pageX, e.pageY, item.id);
         });
+
+        attachLongPress(el, (x, y) => showContextMenu(x, y, item.id));
 
         el.addEventListener('dragstart', (e) => {
             state.draggedId = item.id;
@@ -415,27 +421,109 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // === TOUCH LONG-PRESS HELPER ===
+    function attachLongPress(el, onLongPress) {
+        let timer = null;
+        let startX = 0;
+        let startY = 0;
+        let longPressed = false;
+
+        el.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) return;
+            const touch = e.touches[0];
+            startX = touch.clientX;
+            startY = touch.clientY;
+            longPressed = false;
+            timer = setTimeout(() => {
+                longPressed = true;
+                if (navigator.vibrate) navigator.vibrate(15);
+                onLongPress(startX, startY);
+            }, 450);
+        }, { passive: true });
+
+        el.addEventListener('touchmove', (e) => {
+            if (!timer || e.touches.length !== 1) return;
+            const touch = e.touches[0];
+            if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        }, { passive: true });
+
+        const cancel = () => {
+            if (timer) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        };
+        el.addEventListener('touchend', cancel);
+        el.addEventListener('touchcancel', cancel);
+
+        // Prevent click navigation/action right after a long-press
+        el.addEventListener('click', (e) => {
+            if (longPressed) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                longPressed = false;
+            }
+        }, true);
+    }
+
     // === CONTEXT MENUS ===
     const contextMenu = document.getElementById('context-menu');
     const catContextMenu = document.getElementById('category-context-menu');
 
-    window.addEventListener('click', () => {
+    function hideContextMenus() {
         contextMenu.classList.add('hidden');
         catContextMenu.classList.add('hidden');
-    });
+    }
+
+    window.addEventListener('click', hideContextMenus);
+    window.addEventListener('touchstart', (e) => {
+        if (!contextMenu.contains(e.target) && !catContextMenu.contains(e.target)) {
+            hideContextMenus();
+        }
+    }, { passive: true });
+
+    function positionContextMenu(menu, x, y) {
+        menu.classList.remove('hidden');
+        const w = menu.offsetWidth || 160;
+        const h = menu.offsetHeight || 120;
+        menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - w - 8))}px`;
+        menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - h - 8))}px`;
+    }
 
     function showContextMenu(x, y, itemId) {
         state.contextTargetId = itemId;
-        contextMenu.style.left = `${Math.min(x, window.innerWidth - 150)}px`;
-        contextMenu.style.top = `${Math.min(y, window.innerHeight - 100)}px`;
-        
+
         const outBtn = document.getElementById('ctx-action-out-folder');
         if (state.activeFolderId) outBtn.classList.remove('hidden');
         else outBtn.classList.add('hidden');
 
-        contextMenu.classList.remove('hidden');
-        catContextMenu.classList.add('hidden'); 
+        catContextMenu.classList.add('hidden');
+        positionContextMenu(contextMenu, x, y);
     }
+
+    function moveShortcutBy(offset) {
+        if (!state.contextTargetId) return;
+        let arr = state.shortcuts;
+        if (state.activeFolderId) {
+            const folder = state.shortcuts.find(i => i.id === state.activeFolderId);
+            if (!folder) return;
+            arr = folder.items;
+        }
+        const idx = arr.findIndex(i => i.id === state.contextTargetId);
+        const targetIdx = idx + offset;
+        if (idx === -1 || targetIdx < 0 || targetIdx >= arr.length) return;
+        [arr[idx], arr[targetIdx]] = [arr[targetIdx], arr[idx]];
+        saveShortcuts();
+        if (state.activeFolderId) openFolder(state.activeFolderId);
+        else renderMainGrid();
+        hideContextMenus();
+    }
+
+    document.getElementById('ctx-action-move-left').addEventListener('click', () => moveShortcutBy(-1));
+    document.getElementById('ctx-action-move-right').addEventListener('click', () => moveShortcutBy(1));
 
     document.getElementById('ctx-action-out-folder').addEventListener('click', () => {
         if (!state.contextTargetId || !state.activeFolderId) return;
@@ -480,10 +568,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // === CATEGORY CONTEXT MENU ACTIONS ===
     function showCategoryContextMenu(x, y, catId) {
         state.contextTargetCategoryId = catId;
-        catContextMenu.style.left = `${Math.min(x, window.innerWidth - 150)}px`;
-        catContextMenu.style.top = `${Math.min(y, window.innerHeight - 100)}px`;
-        catContextMenu.classList.remove('hidden');
-        contextMenu.classList.add('hidden'); 
+        contextMenu.classList.add('hidden');
+        positionContextMenu(catContextMenu, x, y);
     }
 
     document.getElementById('ctx-cat-rename').addEventListener('click', () => {
@@ -622,6 +708,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('settings-trigger').addEventListener('click', () => settingsModal.classList.remove('hidden'));
     document.getElementById('settings-close-btn').addEventListener('click', () => settingsModal.classList.add('hidden'));
 
+    function getEffectiveCols(cols) {
+        const numCols = parseInt(cols, 10) || 5;
+        if (window.innerWidth <= 360) return Math.min(numCols, 3);
+        if (window.innerWidth <= 640) return Math.min(numCols, 4);
+        return numCols;
+    }
+
     function applyPreferences() {
         const cols = document.getElementById('pref-cols').value;
         const rows = document.getElementById('pref-rows').value;
@@ -635,7 +728,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('label-blur').textContent = blurAmount;
         document.getElementById('label-autobackup-days').textContent = autoBackupDays;
 
-        document.documentElement.style.setProperty('--cols', cols);
+        document.documentElement.style.setProperty('--cols', getEffectiveCols(cols));
         document.documentElement.style.setProperty('--rows', rows);
         document.documentElement.style.setProperty('--icon-size', `${size}px`);
         document.documentElement.style.setProperty('--blur-amount', `${blurAmount}px`);
@@ -665,6 +758,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     ['pref-clock', 'pref-search', 'pref-glass', 'pref-categories', 'pref-autobackup'].forEach(id => {
         document.getElementById(id).addEventListener('change', applyPreferences);
+    });
+
+    window.addEventListener('resize', () => {
+        const cols = document.getElementById('pref-cols').value;
+        document.documentElement.style.setProperty('--cols', getEffectiveCols(cols));
     });
 
     // === WALLPAPER & COMPRESSION ===

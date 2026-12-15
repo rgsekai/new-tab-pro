@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>New Tab</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -157,6 +157,10 @@
     <!-- Custom Right-Click Context Menu -->
     <div id="context-menu" class="context-menu hidden">
         <button id="ctx-action-edit">Edit</button>
+        <div class="ctx-move-row">
+            <button id="ctx-action-move-left" title="Move Left">◀ Move</button>
+            <button id="ctx-action-move-right" title="Move Right">Move ▶</button>
+        </div>
         <button id="ctx-action-out-folder" class="hidden">Move to Main Grid</button>
         <button id="ctx-action-delete" class="ctx-danger">Delete</button>
     </div>
