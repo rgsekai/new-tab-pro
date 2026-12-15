@@ -708,10 +708,19 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('settings-trigger').addEventListener('click', () => settingsModal.classList.remove('hidden'));
     document.getElementById('settings-close-btn').addEventListener('click', () => settingsModal.classList.add('hidden'));
 
+    // Disable two-finger pinch-zoom on mobile browsers
+    document.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
     function getEffectiveCols(cols) {
         const numCols = parseInt(cols, 10) || 5;
-        if (window.innerWidth <= 360) return Math.min(numCols, 3);
-        if (window.innerWidth <= 640) return Math.min(numCols, 4);
+        if (window.innerWidth <= 320) return Math.min(numCols, 4);
+        if (window.innerWidth <= 640) return Math.min(numCols, 5);
         return numCols;
     }
 
