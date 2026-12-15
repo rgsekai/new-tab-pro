@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>New Tab</title>
+    <meta name="theme-color" content="#0f131f">
+    <link rel="icon" href="icon.png" type="image/png">
+    <link rel="manifest" href="site.webmanifest">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -157,6 +160,19 @@
                     <a href="https://buymeacoffee.com/rgsekai" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; justify-content: center; width: 100%; padding: 10px; background: #FFDD00; color: #000000; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 0.9rem; transition: transform 0.2s ease;">
                         ☕ Buy me a coffee
                     </a>
+                </div>
+
+                <div class="setting-group">
+                    <h4>Updates</h4>
+                    <div class="update-header-row">
+                        <span>Installed Version</span>
+                        <span id="update-current-version" class="slider-val">v1.0</span>
+                    </div>
+                    <p id="update-status" class="update-status">Tap below to check GitHub for updates.</p>
+                    <div class="update-actions">
+                        <button id="check-update-btn" class="btn primary-btn" type="button">🔄 Check for Updates</button>
+                        <a id="download-update-btn" href="https://github.com/rgsekai/new-tab-pro/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer" class="btn update-download-btn hidden">⬇ Download Latest (.zip)</a>
+                    </div>
                 </div>
 
                 <div class="setting-group" style="margin-bottom: 0;">

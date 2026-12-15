@@ -750,6 +750,79 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('settings-close-btn').addEventListener('click', () => settingsModal.classList.add('hidden'));
 
+    // === UPDATES CHECKER & PWA SERVICE WORKER ===
+    const REMOTE_MANIFEST_URL = 'https://raw.githubusercontent.com/rgsekai/new-tab-pro/main/manifest.json';
+
+    function getInstalledVersion() {
+        try {
+            if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
+                return chrome.runtime.getManifest().version;
+            }
+        } catch (e) { /* ignore outside extension context */ }
+        return '1.0';
+    }
+
+    function compareVersions(a, b) {
+        const pa = String(a).split('.').map(n => parseInt(n, 10) || 0);
+        const pb = String(b).split('.').map(n => parseInt(n, 10) || 0);
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i++) {
+            const diff = (pa[i] || 0) - (pb[i] || 0);
+            if (diff !== 0) return diff;
+        }
+        return 0;
+    }
+
+    const installedVersion = getInstalledVersion();
+    const versionLabel = document.getElementById('update-current-version');
+    const isWebMode = location.protocol.startsWith('http');
+    if (versionLabel) {
+        versionLabel.textContent = isWebMode ? `Web (v${installedVersion})` : `v${installedVersion}`;
+    }
+
+    const checkUpdateBtn = document.getElementById('check-update-btn');
+    const updateStatusEl = document.getElementById('update-status');
+    const downloadUpdateBtn = document.getElementById('download-update-btn');
+
+    if (checkUpdateBtn) {
+        checkUpdateBtn.addEventListener('click', async () => {
+            if (isWebMode) {
+                updateStatusEl.className = 'update-status is-latest';
+                updateStatusEl.textContent = 'Web/PWA mode updates automatically on reload.';
+                downloadUpdateBtn.classList.add('hidden');
+                return;
+            }
+            checkUpdateBtn.disabled = true;
+            updateStatusEl.className = 'update-status';
+            updateStatusEl.textContent = 'Checking GitHub...';
+            try {
+                const res = await fetch(REMOTE_MANIFEST_URL, { cache: 'no-store' });
+                if (!res.ok) throw new Error('Network error');
+                const remoteManifest = await res.json();
+                const remoteVersion = remoteManifest.version || '1.0';
+
+                if (compareVersions(remoteVersion, installedVersion) > 0) {
+                    updateStatusEl.className = 'update-status is-available';
+                    updateStatusEl.textContent = `Update available: v${remoteVersion} (installed: v${installedVersion}). Download & reload unpacked extension.`;
+                    downloadUpdateBtn.classList.remove('hidden');
+                } else {
+                    updateStatusEl.className = 'update-status is-latest';
+                    updateStatusEl.textContent = `You are on the latest version (v${installedVersion}).`;
+                    downloadUpdateBtn.classList.add('hidden');
+                }
+            } catch (e) {
+                updateStatusEl.className = 'update-status is-error';
+                updateStatusEl.textContent = 'Could not reach GitHub. Check your internet connection.';
+            } finally {
+                checkUpdateBtn.disabled = false;
+            }
+        });
+    }
+
+    if ('serviceWorker' in navigator && isWebMode) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
     // Disable two-finger pinch-zoom on mobile browsers
     document.addEventListener('touchstart', (e) => {
         if (e.touches.length > 1) e.preventDefault();

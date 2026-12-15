@@ -738,6 +738,50 @@ body.no-glass .icon-square {
     background: #32383f;
 }
 
+/* Updates Section */
+.update-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    margin-bottom: 8px;
+}
+
+.update-status {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.68);
+    margin-bottom: 10px;
+    line-height: 1.4;
+}
+
+.update-status.is-available {
+    color: #4fa3ff;
+}
+
+.update-status.is-latest {
+    color: #5ee68a;
+}
+
+.update-status.is-error {
+    color: #ff6e6e;
+}
+
+.update-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.update-download-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(79, 163, 255, 0.16);
+    color: #4fa3ff;
+    border: 1px solid rgba(79, 163, 255, 0.4);
+    text-decoration: none;
+}
+
 .slider-row {
     margin-bottom: 14px;
 }
