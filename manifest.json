@@ -6,6 +6,9 @@
   "chrome_url_overrides": {
     "newtab": "new_tab_pro.html"
   },
+  "host_permissions": [
+    "https://suggestqueries.google.com/*"
+  ],
   "icons": {
     "16": "icon.png",
     "48": "icon.png",

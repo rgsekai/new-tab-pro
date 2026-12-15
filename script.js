@@ -36,21 +36,247 @@ document.addEventListener('DOMContentLoaded', () => {
     tickClock();
     setInterval(tickClock, 1000);
 
-    // === SEARCH ===
+    // === SEARCH & SUGGESTIONS ===
+    const searchArea = document.getElementById('search-area');
     const searchInput = document.getElementById('search-input');
-    searchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            const query = searchInput.value.trim();
-            if (!query) return;
-            if (/^(http|https):\/\//.test(query)) {
-                window.location.href = query;
-            } else if (query.includes('.') && !query.includes(' ')) {
-                window.location.href = `https://${query}`;
-            } else {
-                window.location.href = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+    const suggestionsBox = document.getElementById('search-suggestions');
+    let suggestionTimer = null;
+    let suggestionActiveIdx = -1;
+    let currentSuggestions = [];
+
+    function getSearchHistory() {
+        try {
+            return JSON.parse(localStorage.getItem('rg_search_history')) || [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveSearchHistory(query) {
+        const trimmed = query.trim();
+        if (!trimmed) return;
+        const history = getSearchHistory().filter(h => h.toLowerCase() !== trimmed.toLowerCase());
+        history.unshift(trimmed);
+        localStorage.setItem('rg_search_history', JSON.stringify(history.slice(0, 8)));
+    }
+
+    function executeSearch(query) {
+        const q = query.trim();
+        if (!q) return;
+        saveSearchHistory(q);
+        if (/^(http|https):\/\//.test(q)) {
+            window.location.href = q;
+        } else if (q.includes('.') && !q.includes(' ')) {
+            window.location.href = `https://${q}`;
+        } else {
+            window.location.href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+        }
+    }
+
+    function hideSuggestions() {
+        suggestionsBox.classList.add('hidden');
+        suggestionActiveIdx = -1;
+    }
+
+    function getMatchingShortcuts(q) {
+        const needle = q.toLowerCase();
+        const links = [];
+        state.shortcuts.forEach(s => {
+            if (s.type === 'folder' && Array.isArray(s.items)) {
+                s.items.forEach(sub => links.push(sub));
+            } else if (s.type === 'link') {
+                links.push(s);
             }
+        });
+        return links
+            .filter(item => item.name.toLowerCase().includes(needle) || item.url.toLowerCase().includes(needle))
+            .slice(0, 3)
+            .map(item => ({ type: 'shortcut', text: item.name, url: item.url, icon: item.icon }));
+    }
+
+    function fetchGoogleSuggestionsJSONP(query) {
+        return new Promise((resolve) => {
+            const cbName = '__rgSuggestCb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            const script = document.createElement('script');
+            const timer = setTimeout(() => {
+                cleanup();
+                resolve([]);
+            }, 2500);
+
+            function cleanup() {
+                clearTimeout(timer);
+                delete window[cbName];
+                if (script.parentNode) script.parentNode.removeChild(script);
+            }
+
+            window[cbName] = (data) => {
+                cleanup();
+                resolve(Array.isArray(data) && Array.isArray(data[1]) ? data[1] : []);
+            };
+
+            script.src = `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(query)}&callback=${cbName}`;
+            script.onerror = () => {
+                cleanup();
+                resolve([]);
+            };
+            document.head.appendChild(script);
+        });
+    }
+
+    async function fetchGoogleSuggestions(query) {
+        if (location.protocol.startsWith('http')) {
+            return fetchGoogleSuggestionsJSONP(query);
+        }
+        try {
+            const res = await fetch(`https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(query)}`);
+            if (!res.ok) return [];
+            const data = await res.json();
+            return Array.isArray(data) && Array.isArray(data[1]) ? data[1] : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function renderSuggestions(items) {
+        currentSuggestions = items;
+        suggestionActiveIdx = -1;
+        suggestionsBox.innerHTML = '';
+
+        if (!items.length) {
+            suggestionsBox.classList.add('hidden');
+            return;
+        }
+
+        items.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'suggestion-item';
+
+            if (item.type === 'shortcut') {
+                const img = document.createElement('img');
+                img.className = 'suggestion-icon';
+                img.src = item.icon;
+                img.alt = '';
+                btn.appendChild(img);
+            } else {
+                const iconSpan = document.createElement('span');
+                iconSpan.className = 'suggestion-icon';
+                iconSpan.textContent = item.type === 'history' ? '🕒' : '🔍';
+                btn.appendChild(iconSpan);
+            }
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'suggestion-text';
+            textSpan.textContent = item.text;
+            btn.appendChild(textSpan);
+
+            if (item.type === 'shortcut' || item.type === 'history') {
+                const tagSpan = document.createElement('span');
+                tagSpan.className = 'suggestion-tag';
+                tagSpan.textContent = item.type === 'shortcut' ? 'Shortcut' : 'Recent';
+                btn.appendChild(tagSpan);
+            }
+
+            btn.addEventListener('click', () => {
+                if (item.type === 'shortcut') {
+                    window.location.href = item.url;
+                } else {
+                    searchInput.value = item.text;
+                    executeSearch(item.text);
+                }
+            });
+
+            suggestionsBox.appendChild(btn);
+        });
+
+        suggestionsBox.classList.remove('hidden');
+    }
+
+    async function updateSuggestions() {
+        const suggestionsPref = document.getElementById('pref-suggestions');
+        if (suggestionsPref && !suggestionsPref.checked) {
+            hideSuggestions();
+            return;
+        }
+
+        const q = searchInput.value.trim();
+        if (!q) {
+            const recent = getSearchHistory().slice(0, 5).map(text => ({ type: 'history', text }));
+            renderSuggestions(recent);
+            return;
+        }
+
+        const shortcutMatches = getMatchingShortcuts(q);
+        const historyMatches = getSearchHistory()
+            .filter(h => h.toLowerCase().includes(q.toLowerCase()))
+            .slice(0, 2)
+            .map(text => ({ type: 'history', text }));
+
+        const localSeen = new Set(historyMatches.map(h => h.text.toLowerCase()));
+        renderSuggestions([...shortcutMatches, ...historyMatches]);
+
+        const remoteList = await fetchGoogleSuggestions(q);
+        if (searchInput.value.trim() !== q) return;
+
+        const googleMatches = remoteList
+            .filter(text => !localSeen.has(text.toLowerCase()))
+            .slice(0, 6)
+            .map(text => ({ type: 'google', text }));
+
+        renderSuggestions([...shortcutMatches, ...historyMatches, ...googleMatches]);
+    }
+
+    searchInput.addEventListener('focus', () => {
+        updateSuggestions();
+    });
+
+    searchInput.addEventListener('input', () => {
+        clearTimeout(suggestionTimer);
+        suggestionTimer = setTimeout(updateSuggestions, 160);
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+        const items = suggestionsBox.querySelectorAll('.suggestion-item');
+        if (e.key === 'ArrowDown' && items.length) {
+            e.preventDefault();
+            suggestionActiveIdx = (suggestionActiveIdx + 1) % items.length;
+            items.forEach((el, idx) => el.classList.toggle('active', idx === suggestionActiveIdx));
+            if (currentSuggestions[suggestionActiveIdx] && currentSuggestions[suggestionActiveIdx].type !== 'shortcut') {
+                searchInput.value = currentSuggestions[suggestionActiveIdx].text;
+            }
+            return;
+        }
+        if (e.key === 'ArrowUp' && items.length) {
+            e.preventDefault();
+            suggestionActiveIdx = (suggestionActiveIdx - 1 + items.length) % items.length;
+            items.forEach((el, idx) => el.classList.toggle('active', idx === suggestionActiveIdx));
+            if (currentSuggestions[suggestionActiveIdx] && currentSuggestions[suggestionActiveIdx].type !== 'shortcut') {
+                searchInput.value = currentSuggestions[suggestionActiveIdx].text;
+            }
+            return;
+        }
+        if (e.key === 'Escape') {
+            hideSuggestions();
+            return;
+        }
+        if (e.key === 'Enter') {
+            if (suggestionActiveIdx >= 0 && currentSuggestions[suggestionActiveIdx]) {
+                e.preventDefault();
+                const picked = currentSuggestions[suggestionActiveIdx];
+                if (picked.type === 'shortcut') window.location.href = picked.url;
+                else executeSearch(picked.text);
+                return;
+            }
+            executeSearch(searchInput.value);
         }
     });
+
+    document.addEventListener('click', (e) => {
+        if (!searchArea.contains(e.target)) hideSuggestions();
+    });
+    document.addEventListener('touchstart', (e) => {
+        if (!searchArea.contains(e.target)) hideSuggestions();
+    }, { passive: true });
 
     // === RENDER CATEGORY BAR ===
     const categoryBar = document.getElementById('category-bar');
@@ -859,6 +1085,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const showClock = document.getElementById('pref-clock').checked;
         const showSearch = document.getElementById('pref-search').checked;
+        const showSuggestions = document.getElementById('pref-suggestions').checked;
         const glassBg = document.getElementById('pref-glass').checked;
         const showCategories = document.getElementById('pref-categories').checked;
         const autoBackup = document.getElementById('pref-autobackup').checked;
@@ -867,7 +1094,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Toggle visibility of the slider/position containers based on checkbox
         document.getElementById('search-pos-container').style.display = showSearch ? 'flex' : 'none';
+        document.getElementById('search-suggestions-setting').style.display = showSearch ? 'flex' : 'none';
         document.getElementById('autobackup-slider-container').style.display = autoBackup ? 'block' : 'none';
+        if (!showSuggestions || !showSearch) hideSuggestions();
 
         document.getElementById('header-area').style.display = showClock ? 'block' : 'none';
         document.getElementById('search-area').style.display = showSearch ? 'flex' : 'none';
@@ -879,7 +1108,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.toggle('no-categories', !showCategories);
 
         localStorage.setItem('rg_prefs', JSON.stringify({ 
-            cols, rows, size, showClock, showSearch, searchPos, glassBg, blurAmount, showCategories, autoBackup, autoBackupDays 
+            cols, rows, size, showClock, showSearch, showSuggestions, searchPos, glassBg, blurAmount, showCategories, autoBackup, autoBackupDays 
         }));
         renderMainGrid();
     }
@@ -895,7 +1124,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ['pref-cols', 'pref-rows', 'pref-size', 'pref-blur', 'pref-autobackup-days'].forEach(id => {
         document.getElementById(id).addEventListener('input', applyPreferences);
     });
-    ['pref-clock', 'pref-search', 'pref-glass', 'pref-categories', 'pref-autobackup'].forEach(id => {
+    ['pref-clock', 'pref-search', 'pref-suggestions', 'pref-glass', 'pref-categories', 'pref-autobackup'].forEach(id => {
         document.getElementById(id).addEventListener('change', applyPreferences);
     });
 
@@ -1038,6 +1267,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('pref-blur').value = savedPrefs.blurAmount !== undefined ? savedPrefs.blurAmount : 0;
         document.getElementById('pref-clock').checked = savedPrefs.showClock !== false;
         document.getElementById('pref-search').checked = savedPrefs.showSearch !== false;
+        document.getElementById('pref-suggestions').checked = savedPrefs.showSuggestions !== false;
         document.getElementById('pref-glass').checked = savedPrefs.glassBg !== false;
         document.getElementById('pref-categories').checked = savedPrefs.showCategories !== false;
         document.getElementById('pref-autobackup').checked = savedPrefs.autoBackup === true;

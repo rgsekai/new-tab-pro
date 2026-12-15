@@ -23,6 +23,7 @@
         <div id="search-area" class="search-box">
             <span class="search-icon">🔍</span>
             <input type="text" id="search-input" placeholder="Search Google or enter URL..." autocomplete="off">
+            <div id="search-suggestions" class="search-suggestions hidden"></div>
         </div>
 
         <!-- Category Bar -->
@@ -96,6 +97,10 @@
                             <button type="button" class="seg-btn" data-pos="bottom">Bottom</button>
                         </div>
                     </div>
+                    <label class="switch-row" id="search-suggestions-setting">
+                        <span>Search Suggestions</span>
+                        <input type="checkbox" id="pref-suggestions" checked>
+                    </label>
                     <label class="switch-row">
                         <span>Show Categories</span>
                         <input type="checkbox" id="pref-categories" checked>
