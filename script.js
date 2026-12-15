@@ -705,7 +705,49 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // === SETTINGS & PREFERENCES ===
-    document.getElementById('settings-trigger').addEventListener('click', () => settingsModal.classList.remove('hidden'));
+    const GITHUB_USERNAME = 'rgsekai';
+
+    function renderGitHubProfile(profile) {
+        if (!profile) return;
+        const avatarEl = document.getElementById('github-avatar');
+        const nameEl = document.getElementById('github-name');
+        const handleEl = document.getElementById('github-handle');
+        const statsEl = document.getElementById('github-stats');
+        const profileLink = document.getElementById('github-profile-link');
+        const followBtn = document.getElementById('github-follow-btn');
+
+        if (profile.avatar_url) avatarEl.src = profile.avatar_url;
+        nameEl.textContent = profile.name || profile.login || GITHUB_USERNAME;
+        handleEl.textContent = `@${profile.login || GITHUB_USERNAME}`;
+        if (typeof profile.followers === 'number' && typeof profile.public_repos === 'number') {
+            statsEl.textContent = `${profile.followers} followers · ${profile.public_repos} repos`;
+        }
+        const url = profile.html_url || `https://github.com/${GITHUB_USERNAME}`;
+        profileLink.href = url;
+        followBtn.href = url;
+    }
+
+    async function loadGitHubProfile() {
+        const cached = JSON.parse(localStorage.getItem('rg_github_profile') || 'null');
+        if (cached && cached.data) {
+            renderGitHubProfile(cached.data);
+            if (Date.now() - cached.fetchedAt < 3600000) return;
+        }
+        try {
+            const res = await fetch(`https://api.github.com/users/${GITHUB_USERNAME}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            renderGitHubProfile(data);
+            localStorage.setItem('rg_github_profile', JSON.stringify({ data, fetchedAt: Date.now() }));
+        } catch (e) {
+            // Offline or blocked; keep fallback/cached profile
+        }
+    }
+
+    document.getElementById('settings-trigger').addEventListener('click', () => {
+        settingsModal.classList.remove('hidden');
+        loadGitHubProfile();
+    });
     document.getElementById('settings-close-btn').addEventListener('click', () => settingsModal.classList.add('hidden'));
 
     // Disable two-finger pinch-zoom on mobile browsers

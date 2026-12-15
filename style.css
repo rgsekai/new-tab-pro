@@ -661,6 +661,83 @@ body.no-glass .icon-square {
     color: #ffffff;
 }
 
+/* About / GitHub Profile Card */
+.about-profile-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.about-profile-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    text-decoration: none;
+    color: inherit;
+}
+
+.about-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    flex-shrink: 0;
+}
+
+.about-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.about-name {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.about-handle {
+    font-size: 0.78rem;
+    color: #4fa3ff;
+}
+
+.about-stats {
+    font-size: 0.74rem;
+    color: rgba(255, 255, 255, 0.6);
+    margin-top: 2px;
+}
+
+.about-follow-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #24292f;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 9px;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+}
+
+.about-follow-btn:hover {
+    background: #32383f;
+}
+
 .slider-row {
     margin-bottom: 14px;
 }
