@@ -747,22 +747,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const glassBg = document.getElementById('pref-glass').checked;
         const showCategories = document.getElementById('pref-categories').checked;
         const autoBackup = document.getElementById('pref-autobackup').checked;
+        const activeSeg = document.querySelector('#search-pos-container .seg-btn.active');
+        const searchPos = activeSeg ? activeSeg.dataset.pos : 'mid';
 
-        // Toggle visibility of the slider container based on checkbox
+        // Toggle visibility of the slider/position containers based on checkbox
+        document.getElementById('search-pos-container').style.display = showSearch ? 'flex' : 'none';
         document.getElementById('autobackup-slider-container').style.display = autoBackup ? 'block' : 'none';
 
         document.getElementById('header-area').style.display = showClock ? 'block' : 'none';
         document.getElementById('search-area').style.display = showSearch ? 'flex' : 'none';
         document.getElementById('category-bar').style.display = showCategories ? 'flex' : 'none';
         document.body.classList.toggle('no-glass', !glassBg);
-        document.body.classList.toggle('compact-top', !showClock && !showSearch);
+        document.body.classList.toggle('search-top', showSearch && searchPos === 'top');
+        document.body.classList.toggle('search-bottom', showSearch && searchPos === 'bottom');
+        document.body.classList.toggle('compact-top', !showClock && (!showSearch || searchPos === 'bottom'));
         document.body.classList.toggle('no-categories', !showCategories);
 
         localStorage.setItem('rg_prefs', JSON.stringify({ 
-            cols, rows, size, showClock, showSearch, glassBg, blurAmount, showCategories, autoBackup, autoBackupDays 
+            cols, rows, size, showClock, showSearch, searchPos, glassBg, blurAmount, showCategories, autoBackup, autoBackupDays 
         }));
         renderMainGrid();
     }
+
+    document.querySelectorAll('#search-pos-container .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#search-pos-container .seg-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            applyPreferences();
+        });
+    });
 
     ['pref-cols', 'pref-rows', 'pref-size', 'pref-blur', 'pref-autobackup-days'].forEach(id => {
         document.getElementById(id).addEventListener('input', applyPreferences);
@@ -914,6 +927,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('pref-categories').checked = savedPrefs.showCategories !== false;
         document.getElementById('pref-autobackup').checked = savedPrefs.autoBackup === true;
         document.getElementById('pref-autobackup-days').value = savedPrefs.autoBackupDays || 7;
+        const savedPos = savedPrefs.searchPos || 'mid';
+        document.querySelectorAll('#search-pos-container .seg-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.pos === savedPos);
+        });
     }
     
     renderCategories();

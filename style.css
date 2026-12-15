@@ -84,6 +84,7 @@ body.compact-top .category-bar {
 }
 
 .header {
+    order: 1;
     text-align: center;
     margin-bottom: 24px;
     text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
@@ -104,6 +105,7 @@ body.compact-top .category-bar {
 }
 
 .search-box {
+    order: 2;
     display: flex;
     align-items: center;
     background: rgba(18, 22, 36, 0.7);
@@ -116,6 +118,25 @@ body.compact-top .category-bar {
     margin-bottom: 25px;
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
     transition: all 0.2s ease;
+}
+
+body.search-top #search-area {
+    order: 0;
+}
+
+body.search-bottom #search-area {
+    position: fixed;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 28px);
+    max-width: 700px;
+    margin-bottom: 0;
+    z-index: 5;
+}
+
+body.search-bottom .main-wrapper {
+    padding-bottom: 92px;
 }
 
 .search-box:focus-within {
@@ -145,6 +166,7 @@ body.compact-top .category-bar {
 
 /* Category Bar */
 .category-bar {
+    order: 3;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -236,6 +258,7 @@ body.compact-top .category-bar {
 
 /* Grid Layout */
 .shortcut-grid {
+    order: 4;
     display: grid;
     grid-template-columns: repeat(var(--cols), minmax(0, 85px));
     grid-auto-rows: auto;
@@ -601,6 +624,41 @@ body.no-glass .icon-square {
 
 .switch-row input[type="checkbox"]:checked::after {
     transform: translateX(20px);
+}
+
+.segmented-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0 8px;
+    font-size: 0.9rem;
+}
+
+.segmented-control {
+    display: flex;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+}
+
+.seg-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.seg-btn.active {
+    background: #2f69ff;
+    color: #ffffff;
 }
 
 .slider-row {
