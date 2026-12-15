@@ -755,6 +755,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('search-area').style.display = showSearch ? 'flex' : 'none';
         document.getElementById('category-bar').style.display = showCategories ? 'flex' : 'none';
         document.body.classList.toggle('no-glass', !glassBg);
+        document.body.classList.toggle('compact-top', !showClock && !showSearch);
+        document.body.classList.toggle('no-categories', !showCategories);
 
         localStorage.setItem('rg_prefs', JSON.stringify({ 
             cols, rows, size, showClock, showSearch, glassBg, blurAmount, showCategories, autoBackup, autoBackupDays 
