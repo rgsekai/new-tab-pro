@@ -137,6 +137,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function getSiteFavicon(text) {
+        const trimmed = (text || '').trim();
+        if (!trimmed || trimmed.includes(' ')) return null;
+        if (!/^https?:\/\//i.test(trimmed) && !trimmed.includes('.')) return null;
+        try {
+            const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+            const host = url.hostname.replace(/^www\./i, '');
+            if (!host || !host.includes('.')) return null;
+            return `https://icon.horse/icon/${host}`;
+        } catch (e) {
+            return null;
+        }
+    }
+
     function renderSuggestions(items) {
         currentSuggestions = items;
         suggestionActiveIdx = -1;
@@ -152,11 +166,19 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.type = 'button';
             btn.className = 'suggestion-item';
 
-            if (item.type === 'shortcut') {
+            const siteIcon = item.type === 'shortcut' ? item.icon : getSiteFavicon(item.text);
+
+            if (siteIcon) {
                 const img = document.createElement('img');
                 img.className = 'suggestion-icon';
-                img.src = item.icon;
+                img.src = siteIcon;
                 img.alt = '';
+                img.addEventListener('error', () => {
+                    const fallback = document.createElement('span');
+                    fallback.className = 'suggestion-icon';
+                    fallback.textContent = item.type === 'history' ? '🕒' : '🌐';
+                    if (img.parentNode) img.parentNode.replaceChild(fallback, img);
+                });
                 btn.appendChild(img);
             } else {
                 const iconSpan = document.createElement('span');
@@ -170,10 +192,10 @@ document.addEventListener('DOMContentLoaded', () => {
             textSpan.textContent = item.text;
             btn.appendChild(textSpan);
 
-            if (item.type === 'shortcut' || item.type === 'history') {
+            if (item.type === 'shortcut' || item.type === 'history' || siteIcon) {
                 const tagSpan = document.createElement('span');
                 tagSpan.className = 'suggestion-tag';
-                tagSpan.textContent = item.type === 'shortcut' ? 'Shortcut' : 'Recent';
+                tagSpan.textContent = item.type === 'shortcut' ? 'Shortcut' : (item.type === 'history' ? 'Recent' : 'Site');
                 btn.appendChild(tagSpan);
             }
 
